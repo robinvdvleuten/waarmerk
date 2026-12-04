@@ -13,11 +13,8 @@ import {
 
 type SjabloonErrorCode = "SJABLOON_SYNTAX" | "SJABLOON_TOO_DEEP";
 
-// A package names its union once, on the store. Everything it throws is
-// checked against that from here on, with no cast anywhere.
 const diags: Store<SjabloonErrorCode> = store();
 
-// A package's own diagnostic is this one, narrowed and extended.
 interface SjabloonDiagnostic extends Diagnostic<SjabloonErrorCode> {
   readonly blocks?: readonly string[];
 }
@@ -29,7 +26,6 @@ const opts: Relocation = { prefix: "detail.cells[0].value: ", offset: 1 };
 let parse = (): never => mint(diags, SyntaxError, "Unexpected {", fields, compile);
 let exhaust = (): never => capped(diags, "nesting", "SJABLOON_TOO_DEEP", 256, 257, compile);
 
-// The store's own predicate narrows: no `as`, and `code` is the package's union.
 if (diags.isDiagnostic(parse)) {
   const code: SjabloonErrorCode | undefined = parse.code;
   const start: number | undefined = parse.start;
@@ -42,8 +38,6 @@ if (diags.isDiagnostic(parse)) {
   parse.start = 1;
 }
 
-// A diagnostic another package minted, taken into this store with this
-// package's own context on it.
 const translated: SjabloonDiagnostic = adopt(
   diags,
   SyntaxError("Unexpected {") as SjabloonDiagnostic,

@@ -21,9 +21,6 @@ const caught = (run) => {
 };
 
 try {
-  // What this suite is for: the guarantees rest on engine behaviour — WeakMap
-  // identity, property descriptors, intrinsics captured at load — so they are
-  // worth confirming in a real engine rather than assuming from Node.
   const diags = store();
   const other = store();
   const compile = Symbol("one compile");

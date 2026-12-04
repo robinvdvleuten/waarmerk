@@ -47,8 +47,6 @@ test("fields are defined non-writable and enumerable, never assigned", () => {
         enumerable: true,
         configurable: false,
       });
-      // Enumerable is the half a consumer can see: the metadata shows up in a
-      // spread, unlike `message`, which every Error keeps non-enumerable.
       assert.deepStrictEqual(Object.keys(e).sort(), ["code", "end", "start"]);
       return true;
     },

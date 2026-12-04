@@ -6,9 +6,6 @@ import { adopt, mint, relocate, store } from "../lib/index.js";
 const source = readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
 
 test("the shipped source contains no string-to-code path", () => {
-  // The suite already runs under --disallow-code-generation-from-strings; this
-  // scan is what keeps the spellings out of comments too, so a grep across the
-  // stack stays a reliable answer.
   for (const pattern of [/\beval\b/, /\bFunction\(/, /new Function/]) {
     assert.ok(!pattern.test(source), "lib/index.js mentions " + pattern);
   }
@@ -16,8 +13,6 @@ test("the shipped source contains no string-to-code path", () => {
 
 test("a store hands out no way to mark an error", () => {
   const diags = store();
-  // The map lives in a module-private table keyed by this object. Authentication
-  // is only worth having if a caller holding a store cannot forge a member.
   assert.deepStrictEqual(Object.keys(diags).sort(), ["isDiagnostic", "name", "origin"]);
   assert.ok(Object.isFrozen(diags));
 });
@@ -81,10 +76,6 @@ test("replacing the object intrinsics after load cannot reshape a copy", () => {
 });
 
 test("replacing the WeakMap operations after load cannot break authentication", () => {
-  // Every store's membership lives behind these three. A package that captured
-  // them at load and then read `map.set` off the prototype anyway would let a
-  // replacement stop it authenticating anything it throws — which is how this
-  // was found, by a consumer whose own suite already pinned it.
   // oxlint-disable-next-line typescript/unbound-method
   const set = WeakMap.prototype.set;
   // oxlint-disable-next-line typescript/unbound-method
@@ -112,10 +103,6 @@ test("replacing the WeakMap operations after load cannot break authentication", 
 });
 
 test("an accessor where a span belongs does not become a broken descriptor", () => {
-  // `mint` defines `start` non-configurably, so it cannot become an accessor
-  // afterwards — but `adopt` takes errors this module did not make, and one can
-  // arrive carrying anything. Relocation has to copy it without minting a
-  // descriptor that is both a value and a getter.
   const diags = store(),
     odd = SyntaxError("m");
   Object.defineProperty(odd, "start", { get: () => 3, configurable: true, enumerable: true });
@@ -124,14 +111,10 @@ test("an accessor where a span belongs does not become a broken descriptor", () 
   const copy = relocate(diags, odd, { prefix: "cell: ", offset: 1 });
   assert.strictEqual(copy.message, "cell: m");
   assert.strictEqual(copy.code, "X");
-  // Copied across, not shifted: there was no value to shift.
   assert.strictEqual(copy.start, 3);
 });
 
 test("a symbol key in fields is not carried", () => {
-  // `Object.keys` skips symbols, so a symbol-keyed field never reaches the
-  // diagnostic. Pinned because the alternative — carrying it — would put a key
-  // on the metadata that no embedder can enumerate.
   const diags = store(),
     key = Symbol("hidden");
   assert.throws(
@@ -141,9 +124,6 @@ test("a symbol key in fields is not carried", () => {
 });
 
 test("a field named message replaces the message, and stack never rides along", () => {
-  // Both descriptors are dropped so the copy carries its own. `message` is
-  // therefore whatever the original ended up with — a field of that name wins
-  // over the minted one, and the prefix goes in front of the winner.
   const diags = store(),
     original = adopt(diags, SyntaxError("m"), { code: "X", message: "shadow", stack: "fake" });
   assert.strictEqual(original.message, "shadow");
@@ -153,9 +133,7 @@ test("a field named message replaces the message, and stack never rides along", 
 });
 
 test("adopting a field over a different value refuses, over the same value does not", () => {
-  // Fields are non-configurable, so a second define is legal only when it
-  // changes nothing. padvinder leans on the allowed half: it relocates a span
-  // into place and then adopts the same numbers as its own.
+  // padvinder relocates a span into place, then adopts the same numbers as its own.
   const diags = store(),
     original = adopt(diags, SyntaxError("m"), { code: "X", start: 3, end: 4 });
   assert.strictEqual(adopt(diags, original, { start: 3 }), original);

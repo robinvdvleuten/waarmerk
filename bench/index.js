@@ -1,4 +1,4 @@
-// Manual micro-benchmarks for waarmerk. Run with `npm run bench`.
+// Manual micro-benchmarks for waarmerk.
 //
 // Both paths are error paths, so neither is hot in the sense a matcher's inner
 // loop is. What they have to stay is cheap enough that a parser can afford to

@@ -163,8 +163,6 @@ test("a half span is not a span, and does not move", () => {
 });
 
 test("the refusal names the package the store belongs to", () => {
-  // Without this a package re-exporting relocate has to pre-check itself, only
-  // to name itself in the message — which is what all four consumers did.
   const diags = store("xprsn");
   assert.strictEqual(diags.name, "xprsn");
   assert.throws(
