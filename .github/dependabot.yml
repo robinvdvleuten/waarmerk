@@ -16,9 +16,6 @@ updates:
       commitlint:
         patterns:
           - "@commitlint/*"
-      fuzz:
-        patterns:
-          - "@jazzer/*"
       lint:
         patterns:
           - "oxfmt"
