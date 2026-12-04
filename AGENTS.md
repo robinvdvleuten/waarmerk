@@ -16,9 +16,9 @@ Every identity is **per store, and a store belongs to one package**. waarmerk ke
 - The WeakMap behind a store never leaves this module. Handing out `map.set` would make authentication forgeable.
 - Fields are defined non-writable and non-configurable. A frozen value a caller attaches stays frozen through a relocation.
 - Relocation never invents a span, and never drops one.
-- Compose closures that already exist in the shipped source. A source-scan test greps `lib/` for `\beval\b`, `Function(` and `new Function`, so comments in `lib/` have to avoid those spellings. The suite runs under `--disallow-code-generation-from-strings`.
+- Compose closures that already exist in the shipped source. A source-scan test greps `lib/index.js` for `\beval\b`, `Function(` and `new Function`, so comments there have to avoid those spellings. The suite runs under `--disallow-code-generation-from-strings`.
 
-Size is a soft goal (budget in `package.json`). Name bindings for readers; `lib/` ships verbatim so those names show up in stack traces.
+Size is a soft goal (the budget for `lib/index.js` is in `package.json`). Name bindings for readers; `lib/` ships verbatim so those names show up in stack traces.
 
 ## Semantics
 
