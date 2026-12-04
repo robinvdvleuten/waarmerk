@@ -52,6 +52,7 @@ test("a class this module does not mint falls back to Error", () => {
   const copy = relocate(diags, original, { prefix: "cell: " });
   assert.strictEqual(Object.getPrototypeOf(copy), Error.prototype);
   assert.strictEqual(copy.message, "cell: m");
+  assert.ok(diags.isDiagnostic(copy));
 });
 
 test("every own field comes across, including one added since", () => {
