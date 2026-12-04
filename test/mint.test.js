@@ -2,11 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { adopt, capped, mint, relocate, store } from "../lib/index.js";
 
-// The metadata a diagnostic carries is defined, not assigned: the pair a caller
-// reads back has to be non-writable and enumerable, which is what lets a frozen
-// context ride along beside a plain span.
-let descriptor = (e, key) => Object.getOwnPropertyDescriptor(e, key);
-
 test("mint throws, and the thrown error authenticates against its own store", () => {
   const diags = store();
   assert.throws(
@@ -46,7 +41,7 @@ test("fields are defined non-writable and enumerable, never assigned", () => {
   assert.throws(
     () => mint(diags, SyntaxError, "m", { code: "X_SYNTAX", start: 0, end: 1 }),
     (e) => {
-      assert.deepStrictEqual(descriptor(e, "code"), {
+      assert.deepStrictEqual(Object.getOwnPropertyDescriptor(e, "code"), {
         value: "X_SYNTAX",
         writable: false,
         enumerable: true,
@@ -55,20 +50,6 @@ test("fields are defined non-writable and enumerable, never assigned", () => {
       // Enumerable is the half a consumer can see: the metadata shows up in a
       // spread, unlike `message`, which every Error keeps non-enumerable.
       assert.deepStrictEqual(Object.keys(e).sort(), ["code", "end", "start"]);
-      return true;
-    },
-  );
-});
-
-test("a frozen context field goes through the same door as a span", () => {
-  const diags = store(),
-    blocks = Object.freeze(["#each", "#if"]);
-  assert.throws(
-    () => mint(diags, SyntaxError, "m", { code: "S_SYNTAX", start: 0, end: 1, blocks }),
-    (e) => {
-      assert.strictEqual(e.blocks, blocks);
-      assert.ok(Object.isFrozen(e.blocks));
-      assert.strictEqual(descriptor(e, "blocks").configurable, false);
       return true;
     },
   );

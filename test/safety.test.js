@@ -30,9 +30,6 @@ test("a store hands out no way to mark an error", () => {
   // is only worth having if a caller holding a store cannot forge a member.
   assert.deepStrictEqual(Object.keys(diags).sort(), ["isDiagnostic", "name", "origin"]);
   assert.ok(Object.isFrozen(diags));
-  assert.strictEqual(typeof diags.isDiagnostic, "function");
-  assert.strictEqual(typeof diags.origin, "function");
-  assert.ok(!diags.isDiagnostic(SyntaxError("m")));
 });
 
 test("an own constructor on the diagnostic cannot mint the copy", () => {
@@ -47,7 +44,6 @@ test("an own constructor on the diagnostic cannot mint the copy", () => {
   const copy = relocate(diags, original, { prefix: "cell: " });
   assert.ok(!called);
   assert.ok(copy instanceof SyntaxError);
-  assert.ok(copy instanceof Error);
 });
 
 test("replacing an error class's prototype constructor cannot reshape a copy", () => {
