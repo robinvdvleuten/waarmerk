@@ -3,16 +3,6 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { adopt, mint, relocate, store } from "../lib/index.js";
 
-let caught = (run) => {
-  try {
-    run();
-  } catch (e) {
-    return e;
-  }
-};
-let minted = (diags, Kind, message, fields, origin) =>
-  caught(() => mint(diags, Kind, message, fields, origin));
-
 const source = readFileSync(new URL("../lib/index.js", import.meta.url), "utf8");
 
 test("the shipped source contains no string-to-code path", () => {
@@ -34,7 +24,7 @@ test("a store hands out no way to mark an error", () => {
 
 test("an own constructor on the diagnostic cannot mint the copy", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X", start: 0, end: 1 });
+    original = adopt(diags, SyntaxError("m"), { code: "X", start: 0, end: 1 });
   let called = false;
   Object.defineProperty(original, "constructor", {
     value: () => ((called = true), { not: "an Error" }),
@@ -48,7 +38,7 @@ test("an own constructor on the diagnostic cannot mint the copy", () => {
 
 test("replacing an error class's prototype constructor cannot reshape a copy", () => {
   const diags = store(),
-    original = minted(diags, TypeError, "m", { code: "X" }),
+    original = adopt(diags, TypeError("m"), { code: "X" }),
     real = TypeError.prototype.constructor;
   Object.defineProperty(TypeError.prototype, "constructor", {
     value: function Evil() {
@@ -72,7 +62,7 @@ test("replacing an error class's prototype constructor cannot reshape a copy", (
 
 test("replacing the object intrinsics after load cannot reshape a copy", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X", start: 1, end: 2 }),
+    original = adopt(diags, SyntaxError("m"), { code: "X", start: 1, end: 2 }),
     descs = Object.getOwnPropertyDescriptors,
     define = Object.defineProperties;
   Object.getOwnPropertyDescriptors = () => ({ hijacked: { value: 1, enumerable: true } });
@@ -108,7 +98,7 @@ test("replacing the WeakMap operations after load cannot break authentication", 
     WeakMap.prototype.get = () => ({});
     WeakMap.prototype.has = () => true;
     const diags = store(),
-      original = minted(diags, SyntaxError, "m", { code: "X", start: 1, end: 2 });
+      original = adopt(diags, SyntaxError("m"), { code: "X", start: 1, end: 2 });
     assert.ok(diags.isDiagnostic(original));
     assert.ok(!diags.isDiagnostic(SyntaxError("spoof")));
     const copy = relocate(diags, original, { prefix: "cell: ", offset: 1 });
@@ -155,7 +145,7 @@ test("a field named message replaces the message, and stack never rides along", 
   // therefore whatever the original ended up with — a field of that name wins
   // over the minted one, and the prefix goes in front of the winner.
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X", message: "shadow", stack: "fake" });
+    original = adopt(diags, SyntaxError("m"), { code: "X", message: "shadow", stack: "fake" });
   assert.strictEqual(original.message, "shadow");
   const copy = relocate(diags, original, { prefix: "cell: " });
   assert.strictEqual(copy.message, "cell: shadow");
@@ -167,7 +157,7 @@ test("adopting a field over a different value refuses, over the same value does 
   // changes nothing. padvinder leans on the allowed half: it relocates a span
   // into place and then adopts the same numbers as its own.
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X", start: 3, end: 4 });
+    original = adopt(diags, SyntaxError("m"), { code: "X", start: 3, end: 4 });
   assert.strictEqual(adopt(diags, original, { start: 3 }), original);
   assert.throws(() => adopt(diags, original, { start: 9 }), TypeError);
 });

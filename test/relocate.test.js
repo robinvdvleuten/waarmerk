@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { adopt, capped, mint, relocate, store } from "../lib/index.js";
+import { adopt, capped, relocate, store } from "../lib/index.js";
 
-// Every case needs a diagnostic in hand rather than a throw to assert on, so
-// each one mints and catches once. `caught` takes the mint whole, because
-// `capped` composes its own message and has no field bag to pass.
 let caught = (run) => {
   try {
     run();
@@ -12,12 +9,10 @@ let caught = (run) => {
     return e;
   }
 };
-let minted = (diags, Kind, message, fields, origin) =>
-  caught(() => mint(diags, Kind, message, fields, origin));
 
 test("the prefix is prepended verbatim and the span is shifted by the offset", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "Unexpected {", { code: "X_SYNTAX", start: 3, end: 4 }),
+    original = adopt(diags, SyntaxError("Unexpected {"), { code: "X_SYNTAX", start: 3, end: 4 }),
     copy = relocate(diags, original, { prefix: "detail.cells[0].value: ", offset: 1 });
   assert.strictEqual(copy.message, "detail.cells[0].value: Unexpected {");
   assert.strictEqual(copy.start, 4);
@@ -27,7 +22,7 @@ test("the prefix is prepended verbatim and the span is shifted by the offset", (
 test("the copy authenticates against the store that minted the original", () => {
   const diags = store(),
     compile = Symbol("one compile"),
-    original = minted(diags, SyntaxError, "m", { code: "X_SYNTAX", start: 0, end: 1 }, compile),
+    original = adopt(diags, SyntaxError("m"), { code: "X_SYNTAX", start: 0, end: 1 }, compile),
     copy = relocate(diags, original, { prefix: "cell: " });
   assert.ok(diags.isDiagnostic(copy));
   assert.strictEqual(diags.origin(copy), compile);
@@ -35,7 +30,7 @@ test("the copy authenticates against the store that minted the original", () => 
 
 test("the original is never mutated", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "Unexpected {", { code: "X_SYNTAX", start: 3, end: 4 });
+    original = adopt(diags, SyntaxError("Unexpected {"), { code: "X_SYNTAX", start: 3, end: 4 });
   relocate(diags, original, { prefix: "cell: ", offset: 10 });
   assert.strictEqual(original.message, "Unexpected {");
   assert.strictEqual(original.start, 3);
@@ -45,14 +40,14 @@ test("the original is never mutated", () => {
 test("the copy keeps the original's class", () => {
   const diags = store();
   for (const Kind of [SyntaxError, TypeError, RangeError]) {
-    const copy = relocate(diags, minted(diags, Kind, "m", { code: "X" }), {});
+    const copy = relocate(diags, adopt(diags, Kind("m"), { code: "X" }), {});
     assert.ok(copy instanceof Kind);
   }
 });
 
 test("a class this module does not mint falls back to Error", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X" });
+    original = adopt(diags, SyntaxError("m"), { code: "X" });
   Object.setPrototypeOf(original, EvalError.prototype);
   const copy = relocate(diags, original, { prefix: "cell: " });
   assert.strictEqual(Object.getPrototypeOf(copy), Error.prototype);
@@ -62,7 +57,7 @@ test("a class this module does not mint falls back to Error", () => {
 test("every own field comes across, including one added since", () => {
   const diags = store(),
     blocks = Object.freeze(["#each"]),
-    original = minted(diags, SyntaxError, "m", { code: "S_SYNTAX", start: 2, end: 3, blocks }),
+    original = adopt(diags, SyntaxError("m"), { code: "S_SYNTAX", start: 2, end: 3, blocks }),
     copy = relocate(diags, original, { offset: 5 });
   assert.strictEqual(copy.code, "S_SYNTAX");
   assert.strictEqual(copy.blocks, blocks);
@@ -84,7 +79,7 @@ test("span replaces the span outright, for text that crossed a decode", () => {
   const diags = store(),
     // treffer's span is an offset into the decoded pattern; the same characters
     // in the query source sit behind a JSON escape, so no shift can reach them.
-    original = minted(diags, SyntaxError, "Invalid I-Regexp", {
+    original = adopt(diags, SyntaxError("Invalid I-Regexp"), {
       code: "T_SYNTAX",
       start: 1,
       end: 2,
@@ -104,7 +99,7 @@ test("relocation never invents a span", () => {
 
 test("span wins over offset when a caller passes both", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X", start: 3, end: 4 }),
+    original = adopt(diags, SyntaxError("m"), { code: "X", start: 3, end: 4 }),
     copy = relocate(diags, original, { offset: 100, span: [7, 9] });
   assert.strictEqual(copy.start, 7);
   assert.strictEqual(copy.end, 9);
@@ -112,7 +107,7 @@ test("span wins over offset when a caller passes both", () => {
 
 test("the defaults are an empty prefix and no shift", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X", start: 3, end: 4 }),
+    original = adopt(diags, SyntaxError("m"), { code: "X", start: 3, end: 4 }),
     copy = relocate(diags, original);
   assert.strictEqual(copy.message, "m");
   assert.strictEqual(copy.start, 3);
@@ -122,7 +117,7 @@ test("the defaults are an empty prefix and no shift", () => {
 test("relocate refuses an error this store did not mint", () => {
   const mine = store(),
     yours = store(),
-    theirs = minted(yours, SyntaxError, "m", { code: "X" });
+    theirs = adopt(yours, SyntaxError("m"), { code: "X" });
   assert.throws(
     () => relocate(mine, theirs, { prefix: "cell: " }),
     (e) => (
@@ -135,7 +130,7 @@ test("relocate refuses an error this store did not mint", () => {
 
 test("relocate refuses a value that is not one of this module's stores", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X" });
+    original = adopt(diags, SyntaxError("m"), { code: "X" });
   assert.throws(
     () => relocate({ isDiagnostic: () => true, origin: () => {} }, original),
     (e) => (
@@ -148,7 +143,7 @@ test("relocate refuses a value that is not one of this module's stores", () => {
 
 test("a copy relocates again, composing the coordinates", () => {
   const diags = store(),
-    original = minted(diags, SyntaxError, "m", { code: "X", start: 3, end: 4 }),
+    original = adopt(diags, SyntaxError("m"), { code: "X", start: 3, end: 4 }),
     once = relocate(diags, original, { prefix: "value: ", offset: 1 }),
     twice = relocate(diags, once, { prefix: "detail.cells[0].", offset: 10 });
   assert.strictEqual(twice.message, "detail.cells[0].value: m");
