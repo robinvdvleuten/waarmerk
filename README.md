@@ -6,12 +6,12 @@ waarmerk is the handover. Your parser mints an error only it can vouch for, and 
 
 > **This is a package for people writing parsers.** If you are using one, you want its own documentation; waarmerk is what it may be built on.
 
-- **Tiny.** 583 B minified and brotlied, with zero dependencies.
+- **Tiny.** Well under 1 kB minified and brotlied, with zero dependencies.
 - **Identity, not shape.** A look-alike error fails the check: authenticity is a `WeakMap` only your parser holds, so `error.code && error.start != null` can't be forged by something thrown from a callback you were handed.
 - **Nothing is dropped.** Relocation copies by descriptor, so a field you add in a later release travels to embedders for free.
 - **Still yours afterwards.** The relocated copy is the same error class and still passes your package's own `isDiagnostic`, so code catching it further out still recognises it.
 - **Proven in four parsers.** [xprsn](https://github.com/robinvdvleuten/xprsn), [sjabloon](https://github.com/robinvdvleuten/sjabloon), [treffer](https://github.com/robinvdvleuten/treffer) and [padvinder](https://github.com/robinvdvleuten/padvinder) all mint through it.
-- **Hardened.** 42 tests at 100% branch coverage, running under a strict CSP.
+- **Hardened.** 100% branch coverage, running under a strict CSP.
 
 ```js
 import { mint, relocate, store } from "waarmerk";
