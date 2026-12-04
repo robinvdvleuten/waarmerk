@@ -247,7 +247,7 @@ waarmerk contains no string-to-code path — no `eval`, no dynamically construct
 
 ## Safety
 
-Relocation builds its copy from a class table captured at module load, never through the original's `constructor`, and reads and writes descriptors through `Object` methods captured at the same time. The `WeakMap` operations every store's membership rests on are captured the same way and always called against an explicit receiver. Replacing a prototype's `constructor`, an `Object` method, or a `WeakMap` method after load changes nothing.
+Relocation builds its copy from a class table captured at module load, never through the original's `constructor`, and reads and writes descriptors through `Object` methods captured at the same time. The `WeakMap` operations every store's membership rests on are captured the same way, bound to `Function.prototype.call` at load. Replacing a prototype's `constructor`, an `Object` method, a `WeakMap` method, `Function.prototype.call` or `bind`, `Array.prototype.find`, or the global `Error` after load changes nothing.
 
 The WeakMap behind a store never leaves this module: handing out a way to add a member would make authentication forgeable. Fields are defined non-writable and non-configurable, so a frozen value attached at mint stays frozen through any number of relocations.
 

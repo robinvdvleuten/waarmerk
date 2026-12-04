@@ -4,7 +4,7 @@
 
 Waarmerk authenticates diagnostics by identity. Each package keeps its own store, and the WeakMap behind a store never leaves this module: a caller holding a store can test membership and read an origin, and has no way to add a member. Authentication by shape — trusting an error because it carries a `code` and a `start` — is exactly what this exists to replace.
 
-Relocation builds its copy from a class table captured at module load, never through the original's `constructor`, and reads and writes descriptors through `Object` methods captured at the same time. The `WeakMap` operations behind every store are captured the same way and always called against an explicit receiver, so a replaced `WeakMap.prototype.set` cannot stop a package authenticating what it throws. Replacing a prototype's `constructor`, an `Object` method, or a `WeakMap` method after load cannot make relocation mint an authenticated value that is not an Error.
+Relocation builds its copy from a class table captured at module load, never through the original's `constructor`, and reads and writes descriptors through `Object` methods captured at the same time. The `WeakMap` operations behind every store are captured the same way, bound to `Function.prototype.call` at load, so a replaced `WeakMap.prototype.set`, `call` or `bind` cannot stop a package authenticating what it throws, nor make a store vouch for a spoof. Replacing a prototype's `constructor`, an `Object` method, a `WeakMap` method, `Array.prototype.find`, or the global `Error` after load cannot make relocation mint an authenticated value that is not an Error.
 
 Diagnostic fields are defined non-writable and non-configurable, so a frozen value attached at mint stays frozen through any number of relocations.
 

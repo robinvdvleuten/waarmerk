@@ -139,3 +139,65 @@ test("adopting a field over a different value refuses, over the same value does 
   assert.strictEqual(adopt(diags, original, { start: 3 }), original);
   assert.throws(() => adopt(diags, original, { start: 9 }), TypeError);
 });
+
+test("replacing Function.prototype.bind before store() cannot widen isDiagnostic", () => {
+  // oxlint-disable-next-line typescript/unbound-method
+  const bind = Function.prototype.bind;
+  let diags;
+  Function.prototype.bind = () => () => true;
+  try {
+    diags = store();
+  } finally {
+    Function.prototype.bind = bind;
+  }
+  assert.ok(!diags.isDiagnostic(SyntaxError("spoof")));
+  assert.strictEqual(diags.origin(SyntaxError("spoof")), undefined);
+});
+
+test("replacing Function.prototype.call after load cannot launder a spoof through relocate", () => {
+  const diags = store(),
+    spoof = SyntaxError("spoof"),
+    // oxlint-disable-next-line typescript/unbound-method
+    call = Function.prototype.call,
+    // oxlint-disable-next-line typescript/unbound-method
+    has = WeakMap.prototype.has;
+  Function.prototype.call = function (receiver, ...args) {
+    return this === has || Reflect.apply(this, receiver, args);
+  };
+  try {
+    assert.throws(() => relocate(diags, spoof), TypeError);
+  } finally {
+    Function.prototype.call = call;
+  }
+  assert.ok(!diags.isDiagnostic(spoof));
+});
+
+test("replacing Array.prototype.find after load cannot make a copy that is not an Error", () => {
+  const diags = store(),
+    original = adopt(diags, SyntaxError("m"), { code: "X" }),
+    // oxlint-disable-next-line typescript/unbound-method
+    find = Array.prototype.find;
+  let copy;
+  Array.prototype.find = () => () => ({ not: "an Error" });
+  try {
+    copy = relocate(diags, original);
+  } finally {
+    Array.prototype.find = find;
+  }
+  assert.ok(copy instanceof SyntaxError);
+});
+
+test("replacing the global Error after load cannot make a fallback copy that is not an Error", () => {
+  const diags = store(),
+    original = adopt(diags, SyntaxError("m"), { code: "X" }),
+    real = globalThis.Error;
+  Object.setPrototypeOf(original, null);
+  let copy;
+  globalThis.Error = /** @type {any} */ (() => ({ not: "an Error" }));
+  try {
+    copy = relocate(diags, original);
+  } finally {
+    globalThis.Error = real;
+  }
+  assert.ok(copy instanceof Error);
+});

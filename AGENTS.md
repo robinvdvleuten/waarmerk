@@ -12,7 +12,7 @@ Every identity is **per store, and a store belongs to one package**. waarmerk ke
 
 ## Safety
 
-- The `Object` and `WeakMap` methods `lib/index.js` calls are captured at module load, and the `WeakMap` operations are always called against an explicit receiver. Reading `map.set` off the prototype instead would let a replacement stop a package authenticating anything it throws. A copy is built from the fixed class table, never through the original's `constructor`, so neither replacing a prototype's `constructor` nor swapping an `Object` method after load can mint an authenticated value that is not an Error. `test/safety.test.js` pins both.
+- Every built-in `lib/index.js` relies on after load is captured at module load: the `Object` methods, `Error` and its class table, and the `WeakMap` operations, which are bound to `Function.prototype.call` there so a call looks up neither `call`, `bind` nor the method. A store's `isDiagnostic` and `origin` are closures over those, not `bind` at `store()` time, and the class of a copy comes from a lookup in that captured table, not `Array.prototype.find`. Replacing any of these after load would otherwise let a package authenticate a spoof, or mint an authenticated value that is not an Error. A copy is built from the class table, never through the original's `constructor`. `test/safety.test.js` pins each.
 - The WeakMap behind a store never leaves this module. Handing out `map.set` would make authentication forgeable.
 - Fields are defined non-writable and non-configurable. A frozen value a caller attaches stays frozen through a relocation.
 - Relocation never invents a span, and never drops one.
