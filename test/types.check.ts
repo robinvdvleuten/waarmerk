@@ -24,40 +24,40 @@ const fields: Fields<SjabloonErrorCode> = { code: "SJABLOON_SYNTAX", start: 3, e
 const opts: Relocation = { prefix: "detail.cells[0].value: ", offset: 1 };
 
 let parse = (): never => mint(diags, SyntaxError, "Unexpected {", fields, compile);
-let exhaust = (): never => capped(diags, "nesting", "SJABLOON_TOO_DEEP", 256, 257, compile);
+capped(diags, "nesting", "SJABLOON_TOO_DEEP", 256, 257, compile) satisfies never;
 
 if (diags.isDiagnostic(parse)) {
-  const code: SjabloonErrorCode | undefined = parse.code;
-  const start: number | undefined = parse.start;
-  const owner: Origin = diags.origin(parse);
-  const copy: Diagnostic<SjabloonErrorCode> = relocate(diags, parse, opts);
-  const replaced = relocate(diags, parse, { prefix: "data: ", span: [16, 20] });
+  parse.code satisfies SjabloonErrorCode | undefined;
+  parse.start satisfies number | undefined;
+  diags.origin(parse) satisfies Origin;
+  relocate(diags, parse, opts) satisfies Diagnostic<SjabloonErrorCode>;
+  relocate(diags, parse, { prefix: "data: ", span: [16, 20] });
 
   // @ts-expect-error diagnostic metadata is readonly
   parse.start = 1;
 }
 
-const translated: SjabloonDiagnostic = adopt(
+adopt(
   diags,
   SyntaxError("Unexpected {") as SjabloonDiagnostic,
   { blocks: ["#each"] },
   compile,
-);
+) satisfies SjabloonDiagnostic;
 
 // @ts-expect-error a code this package has not declared fails where it is thrown
-const undeclared = (): never => mint(diags, SyntaxError, "m", { code: "SJABLOON_SYNTX" });
+mint(diags, SyntaxError, "m", { code: "SJABLOON_SYNTX" }) satisfies never;
 
 // @ts-expect-error the same guarantee on the budget mint
-const undeclaredBudget = (): never => capped(diags, "nesting", "SJABLOON_MAX_NEST", 256, 257);
+capped(diags, "nesting", "SJABLOON_MAX_NEST", 256, 257) satisfies never;
 
 // @ts-expect-error and on adopt, which defines fields the same way
-const undeclaredAdopt = () => adopt(diags, SyntaxError("m"), { code: "NOPE" });
+adopt(diags, SyntaxError("m"), { code: "NOPE" });
 
 // @ts-expect-error a primitive is not an object to define fields on
-const wrongAdopt: string = adopt(diags, "not an error");
+adopt(diags, "not an error") satisfies string;
 
 // @ts-expect-error the second argument is an error class, not its name
-const wrongKind: never = mint(diags, "SyntaxError", "m");
+mint(diags, "SyntaxError", "m") satisfies never;
 
 // @ts-expect-error a span is a pair, not a single offset
-const wrongSpan: Diagnostic = relocate(diags, parse, { span: 16 });
+relocate(diags, parse, { span: 16 }) satisfies Diagnostic;
