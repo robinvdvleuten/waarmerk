@@ -32,7 +32,6 @@ if (diags.isDiagnostic(parse)) {
   const owner: Origin = diags.origin(parse);
   const copy: Diagnostic<SjabloonErrorCode> = relocate(diags, parse, opts);
   const replaced = relocate(diags, parse, { prefix: "data: ", span: [16, 20] });
-  void [code, start, owner, copy, replaced];
 
   // @ts-expect-error diagnostic metadata is readonly
   parse.start = 1;
@@ -62,14 +61,3 @@ const wrongKind: never = mint(diags, "SyntaxError", "m");
 
 // @ts-expect-error a span is a pair, not a single offset
 const wrongSpan: Diagnostic = relocate(diags, parse, { span: 16 });
-
-void [
-  exhaust,
-  translated,
-  undeclared,
-  undeclaredBudget,
-  undeclaredAdopt,
-  wrongAdopt,
-  wrongKind,
-  wrongSpan,
-];
