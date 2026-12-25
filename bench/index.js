@@ -68,3 +68,5 @@ micro("isDiagnostic hit", () => diags.isDiagnostic(located));
 const foreign = TypeError("from a host function");
 micro("isDiagnostic miss", () => diags.isDiagnostic(foreign));
 micro("adopt onto an existing error", () => adopt(diags, TypeError("m"), { code: "X" }));
+
+if (sink < 0) console.log(sink);
